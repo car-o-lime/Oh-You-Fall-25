@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Ranking Analysis</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Client Ranking Analysis</h1>
+  <input type="file" id="fileInput" accept=".csv">
+  <button id="processButton">Process Rankings</button>
+
+  <div class="tabs">
+    <button class="tabButton" data-tab="rankings">Rankings</button>
+    <button class="tabButton" data-tab="pairings">Pairings</button>
+    <button class="tabButton" data-tab="averages">Averages</button>
+  </div>
+
+  <div id="rankings" class="tabContent">
+    <h2>Student Rankings</h2>
+    <div id="studentRankings"></div>
+  </div>
+
+  <div id="pairings" class="tabContent" style="display:none;">
+    <h2>Optimal Pairings</h2>
+    <div id="optimalPairings"></div>
+  </div>
+
+  <div id="averages" class="tabContent" style="display:none;">
+    <h2>Average Client Rankings</h2>
+    <div id="averageRankings"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script>
+    let students = [];
+
+    document.getElementById('processButton').addEventListener('click', () => {
+      const fileInput = document.getElementById('fileInput');
+      if (fileInput.files.length === 0) {
+        alert('Please upload a CSV file first.');
+        return;
+      }
+
+      Papa.parse(fileInput.files[0], {
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          processCSV(results.data);
+        }
+      });
+    });
+
+    function processCSV(data) {
+      students = [];
+
+      data.forEach(row => {
+        const studentName = row['What is your name?'] || row['Name'] || '';
+        if (!studentName || studentName.toLowerCase().includes("graduates") || studentName.toLowerCase().includes("priority") || studentName.toLowerCase().includes("transcribed")) return;
+
+        const email = row['Email Address'] || '';
+
+        const rankings = [];
+        Object.keys(row).forEach(key => {
+          if (key.toLowerCase().includes('please rank') && key.toLowerCase().includes('client')) {
+            const clientMatch = key.match(/\[(.*?)\]/);
+            if (clientMatch) {
+              const clientName = clientMatch[1];
+              let ranking = row[key].replace(/(st|nd|rd|th)/g, '').trim();
+              ranking = parseInt(ranking, 10);
+              if (!isNaN(ranking)) {
+                rankings.push([clientName, ranking]);
+              }
+            }
+          }
+        });
+
+        rankings.sort((a, b) => a[1] - b[1]);
+
+        students.push({
+          name: studentName,
+          email: email,
+          rankings: rankings
+        });
+      });
+
+      displayStudentRankings();
+      displayOptimalPairings();
+      displayAverageRankings();
+    }
+
+    function displayStudentRankings() {
+      const contai
